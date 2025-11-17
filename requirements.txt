@@ -1,0 +1,4 @@
+Flask>=2.2
+qrcode>=7.3
+Pillow>=9.0
+werkzeug>=2.2

@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}About — Certificate Verification{% endblock %}
+{% block content %}
+<div class="mx-auto shadow p-4 bg-white" style="max-width:900px;">
+  <h2 class="mb-3">About This Certificate Verification Portal</h2>
+
+  <p><strong>What is this?</strong></p>
+  <p>
+    This is a lightweight Certificate Verification Portal built with <strong>Flask</strong> (Python) and <strong>SQLite</strong>.
+    It allows verification of certificates by entering a certificate number or scanning a QR code that links to the verification page.
+    Admins can add certificate records, generate QR codes for certificates and download those QR images to embed inside certificate templates.
+  </p>
+
+  <p><strong>Main features</strong></p>
+  <ul>
+    <li>Verify certificate by number (public page)</li>
+    <li>Scan QR code from the browser (using device camera) to open verification result</li>
+    <li>Admin panel to add certificates, generate & download QR images</li>
+    <li>Supports multiple certificate roles: NSS certificate, University Program certificate, Achievement certificate, Others</li>
+    <li>Simple, modern UI (Bootstrap)</li>
+  </ul>
+
+  <p><strong>How to use (quick)</strong></p>
+  <ol>
+    <li>Open <code>Home</code> (Verify page) — enter certificate number and click <em>Verify</em>, or click <em>Scan QR</em> to use your camera.</li>
+    <li>To add certificates, go to <code>Admin → Login</code> and sign in (default admin initially created by the DB script).</li>
+    <li>In the Admin Dashboard click <strong>Add Certificate</strong> and choose the certificate <em>Role</em>. Fill required fields and save.</li>
+    <li>After adding, click <strong>Generate QR</strong> next to the certificate in Admin Dashboard. Download the QR and paste it into your certificate template.</li>
+    <li>When someone scans the QR, it opens this portal's verify page and shows the certificate details and verification metadata.</li>
+  </ol>
+
+  <p><strong>Technical stack</strong></p>
+  <ul>
+    <li>Backend: Flask (Python)</li>
+    <li>Database: SQLite</li>
+    <li>QR generation: Python <code>qrcode</code> library (server-side) — generated PNGs are saved in <code>static/qr/</code></li>
+    <li>QR scanning: <code>html5-qrcode</code> JavaScript library (client-side via CDN)</li>
+    <li>Frontend: Bootstrap 5</li>
+  </ul>
+
+  <p><strong>Who made this</strong></p>
+  <p>
+    This portal was developed by <strong>Shivam Patel</strong>.
+  </p>
+
+  <p><strong>Notes & next steps</strong></p>
+  <ul>
+    <li>For production: secure admin with stronger authentication, enable HTTPS, add CSRF protection and rate-limiting.</li>
+    <li>You can add CSV bulk-upload, an API endpoint (<code>/api/verify</code>) or Dockerize the app for deployment. I can help implement those.</li>
+  </ul>
+
+  <div class="text-end mt-3">
+    <a class="btn btn-primary" href="{{ url_for('verify') }}">Go to Verify</a>
+  </div>
+</div>
+{% endblock %}

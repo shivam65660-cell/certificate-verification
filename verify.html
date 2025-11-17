@@ -1,0 +1,58 @@
+{% extends 'base.html' %}
+{% block title %}Verify Certificate{% endblock %}
+{% block content %}
+<div class="card mx-auto p-4 shadow" style="max-width:720px;">
+  <h3 class="text-center mb-3">Verify MGAHV NSS Certificate</h3>
+
+  <form method="GET" action="{{ url_for('verify') }}">
+    <input class="form-control mb-3" name="cert_no" placeholder="Enter Certificate Number (or scan QR)" />
+    <div class="text-center">
+      <button class="btn btn-success me-2" type="submit">Verify</button>
+      <button id="scanBtn" class="btn btn-outline-primary" type="button">Scan QR</button>
+    </div>
+  </form>
+
+  <div id="qr-reader" style="width:100%; margin-top:1rem; display:none;"></div>
+
+  <p class="text-muted mt-3">Tip: Admin can generate QR (which encodes verification link). Put that QR on the certificate template so scanning opens this portal directly.</p>
+</div>
+
+<!-- html5-qrcode -->
+<script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+<script>
+const scanBtn = document.getElementById('scanBtn');
+const qrRegion = document.getElementById('qr-reader');
+let html5QrCode = null;
+
+scanBtn.addEventListener('click', () => {
+  if (qrRegion.style.display === 'none') {
+    qrRegion.style.display = 'block';
+    html5QrCode = new Html5Qrcode("qr-reader");
+    Html5Qrcode.getCameras().then(cameras => {
+      if (cameras && cameras.length) {
+        const cameraId = cameras[0].id;
+        html5QrCode.start(cameraId, { fps: 10, qrbox: 250 }, qrCodeMessage => {
+          try {
+            const url = new URL(qrCodeMessage);
+            window.location.href = url.href;
+          } catch(e) {
+            window.location.href = `?cert_no=${encodeURIComponent(qrCodeMessage)}`;
+          }
+        }).catch(err => {
+          alert('Camera start failed: ' + err);
+        });
+      } else {
+        alert('No camera found');
+      }
+    }).catch(err => {
+      alert('Camera access error: ' + err);
+    });
+  } else {
+    qrRegion.style.display = 'none';
+    if (html5QrCode) {
+      html5QrCode.stop().catch(e => console.log('stop failed', e));
+    }
+  }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Certificate Result{% endblock %}
+{% block content %}
+<div class="card mx-auto p-4 shadow" style="max-width:720px;">
+  <h3 class="text-center mb-3">Certificate Found</h3>
+
+  <ul class="list-unstyled">
+    <li><strong>Name:</strong> {{ certificate.name }}</li>
+    <li><strong>Year:</strong> {{ certificate.year }}</li>
+    <li><strong>Course:</strong> {{ certificate.course }}</li>
+    <li><strong>Duration:</strong> {{ certificate.duration }}</li>
+    <li><strong>Grade:</strong> {{ certificate.grade }}</li>
+    <li><strong>Department:</strong> {{ certificate.department }}</li>
+    <li><strong>Issued Date:</strong> {{ certificate.issued_date }}</li>
+    <li><strong>Issued By:</strong> {{ certificate.issued_by }}</li>
+    <li><strong>Verified By:</strong> {{ certificate.verified_by }}</li>
+    <li><strong>Verified At:</strong> {{ certificate.verified_at }}</li>
+  </ul>
+
+  {% if certificate.qr_path %}
+    <div class="text-center mt-3">
+      <img src="{{ url_for('static', filename=certificate.qr_path) }}" alt="QR" style="max-width:220px;">
+    </div>
+  {% endif %}
+
+  <div class="text-center mt-3">
+    <a class="btn btn-secondary" href="{{ url_for('verify') }}">Back</a>
+  </div>
+</div>
+{% endblock %}

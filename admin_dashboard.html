@@ -1,0 +1,191 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard{% endblock %}
+
+{% block content %}
+<div class="container" style="font-size:14px;">
+  <div class="card shadow-sm mb-4 border-0" style="border-radius:14px;">
+    <div class="card-body py-3">
+
+      <!-- Top header row -->
+      <div class="d-flex align-items-center justify-content-between mb-3">
+        <h3 class="mb-0" style="font-size:20px; font-weight:600;">Admin Dashboard</h3>
+
+        <div class="d-flex gap-2">
+
+          <a class="btn btn-success px-3 btn-sm" href="{{ url_for('admin_add') }}">
+            <i data-lucide="plus" class="me-1" style="height:14px;width:14px"></i>
+            Add Certificate
+          </a>
+
+          <a class="btn btn-outline-secondary px-3 btn-sm" href="{{ url_for('admin_logout') }}">
+            <i data-lucide="log-out" class="me-1" style="height:14px;width:14px"></i>
+            Logout
+          </a>
+
+          <a class="btn btn-info px-3 btn-sm text-white" href="{{ url_for('export_csv') }}">
+            <i data-lucide="download" class="me-1" style="height:14px;width:14px"></i>
+            Export CSV
+          </a>
+
+        </div>
+      </div>
+
+      <!-- Search input -->
+      <div class="row mb-3">
+        <div class="col-12 col-md-8 mx-auto">
+          <div class="input-group shadow-sm" style="border-radius:10px;">
+            <span class="input-group-text bg-white border-0">
+              <i data-lucide="search" style="height:16px;width:16px;"></i>
+            </span>
+            <input id="clientSearch" class="form-control border-0"
+                   style="height:40px; font-size:14px;"
+                   placeholder="Search certificates — name, cert no, role, date">
+          </div>
+        </div>
+      </div>
+
+      <!-- Table -->
+      <div class="table-responsive shadow-sm rounded" style="overflow:hidden;">
+        <table id="certTable" class="table table-sm table-hover align-middle mb-0" style="font-size:13px;">
+          <thead class="table-light" style="font-size:13px;">
+            <tr>
+              <th style="width:45px;">#</th>
+              <th>Cert No</th>
+              <th>Name</th>
+              <th>Role</th>
+              <th>Issued Date</th>
+              <th style="width:80px;">QR</th>
+              <th style="width:300px;">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for c in certificates %}
+            <tr class="cert-row">
+              <td class="serial">{{ loop.index }}</td>
+              <td class="cert_no">{{ c.cert_no or 'None' }}</td>
+              <td class="name">{{ c.name }}</td>
+              <td class="role">{{ c.role or '-' }}</td>
+              <td class="issued_date">{{ c.issued_date or '-' }}</td>
+              <td class="text-center">
+                {% if c.qr_path %}
+                  <img src="{{ url_for('static', filename=c.qr_path) }}" style="height:38px;">
+                {% endif %}
+              </td>
+
+              <td>
+                <div class="d-flex flex-wrap gap-2">
+
+                  <a class="btn btn-primary btn-sm" href="{{ url_for('generate_qr', cert_id=c.id) }}">
+                    <i data-lucide="qrcode" style="height:13px;width:13px;"></i>
+                    Generate
+                  </a>
+
+                  <a class="btn bg-info text-white btn-sm" href="{{ url_for('download_qr', cert_id=c.id) }}">
+                    <i data-lucide="download-cloud" style="height:13px;width:13px;"></i>
+                    QR
+                  </a>
+
+                  <a class="btn btn-warning btn-sm text-dark" href="{{ url_for('admin_edit', cert_id=c.id) }}">
+                    <i data-lucide="edit" style="height:13px;width:13px;"></i>
+                    Edit
+                  </a>
+
+                  <button type="button"
+                          class="btn btn-danger btn-sm btn-delete"
+                          data-action="{{ url_for('admin_delete', cert_id=c.id) }}"
+                          data-name="{{ c.name }}">
+                      <i data-lucide="trash" style="height:13px;width:13px;"></i>
+                      Delete
+                  </button>
+
+                </div>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Delete modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header">
+        <h5 class="modal-title">Delete Certificate</h5>
+        <button class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <p id="deleteModalBody">Are you sure?</p>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+        <form id="deleteForm" method="POST">
+          <button class="btn btn-danger btn-sm">
+            <i data-lucide="trash" style="height:14px;width:14px;"></i>
+            Confirm Delete
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- lucide icon script -->
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.244.0/dist/lucide.min.js"></script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function(){
+    lucide.replace({ 'stroke-width': 1.5 });
+});
+
+// delete modal logic
+(function(){
+  const modalEl = document.getElementById('deleteModal');
+  const modalBody = document.getElementById('deleteModalBody');
+  const deleteForm = document.getElementById('deleteForm');
+  let modal = new bootstrap.Modal(modalEl);
+
+  document.querySelectorAll('.btn-delete').forEach(btn => {
+    btn.addEventListener('click', function(){
+      const name = this.dataset.name;
+      const action = this.dataset.action;
+      modalBody.textContent = `Are you sure you want to delete certificate of "${name}"?`;
+      deleteForm.action = action;
+      modal.show();
+    });
+  });
+})();
+
+// search filter
+(function(){
+  const input = document.getElementById('clientSearch');
+  const rows = [...document.querySelectorAll('#certTable tbody tr')];
+
+  function normalize(v){ return (v||"").toLowerCase().trim(); }
+
+  input.addEventListener('input', () => {
+    const q = normalize(input.value);
+    let idx = 1;
+
+    rows.forEach(r => {
+      const cert = normalize(r.querySelector('.cert_no')?.textContent);
+      const name = normalize(r.querySelector('.name')?.textContent);
+      const role = normalize(r.querySelector('.role')?.textContent);
+      const date = normalize(r.querySelector('.issued_date')?.textContent);
+
+      if(!q || cert.includes(q) || name.includes(q) || role.includes(q) || date.includes(q)) {
+        r.style.display = "";
+        r.querySelector('.serial').textContent = idx++;
+      } else {
+        r.style.display = "none";
+      }
+    });
+  });
+})();
+</script>
+
+{% endblock %}

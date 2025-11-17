@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% block title %}Add Certificate{% endblock %}
+{% block content %}
+<div class="mx-auto shadow p-4" style="max-width:720px;">
+   <h4>{{ 'Edit Certificate' if certificate else 'Add Certificate' }}</h4>
+
+  <form method="POST" action="{{ url_for('admin_add') if not certificate else url_for('admin_edit', cert_id=certificate.id) }}" id="addCertForm">
+    <div class="mb-2">
+      <label class="form-label">Certificate Role / Type</label>
+      <select name="role" id="roleSelect" class="form-select" required>
+        <option value="nss" {% if certificate and certificate.role=='nss' %}selected{% endif %}>NSS Certificate</option>
+        <option value="program" {% if certificate and certificate.role=='program' %}selected{% endif %}>University Program Certificate</option>
+        <option value="achievement" {% if certificate and certificate.role=='achievement' %}selected{% endif %}>University Achievement Certificate</option>
+        <option value="other" {% if certificate and certificate.role=='other' %}selected{% endif %}>Other (only QR)</option>
+      </select>
+    </div>
+
+    <!-- Common fields (some may be hidden for 'other' if qr_only) -->
+    <div id="commonFields">
+      <div class="mb-2">
+        <label class="form-label">Certificate Number (optional)</label>
+        <input name="cert_no" class="form-control" placeholder="e.g. MGAHV/NSS/2024/12" value="{{ certificate.cert_no if certificate else '' }}">
+        <div class="form-text">If certificate doesn't have a number, leave empty and generate QR (or use QR-only option).</div>
+      </div>
+
+      <div class="mb-2">
+        <label class="form-label">Name</label>
+        <input name="name" class="form-control" required value="{{ certificate.name if certificate else '' }}">
+      </div>
+    </div>
+
+    <!-- NSS fields (default visible) -->
+    <div id="nssFields">
+      <div class="mb-2">
+        <label class="form-label">Department</label>
+        <input name="department" class="form-control" value="{{ certificate.department if certificate else '' }}">
+      </div>
+      <div class="mb-2">
+        <label class="form-label">Course / Program (for NSS you can keep course)</label>
+        <input name="program_name" class="form-control" placeholder="e.g. BCA">
+      </div>
+      <div class="mb-2">
+        <label class="form-label">Duration</label>
+        <input name="duration" class="form-control" placeholder="e.g. 240 hours">
+      </div>
+      <div class="mb-2">
+        <label class="form-label">Grade (optional)</label>
+        <input name="marks" class="form-control" placeholder="e.g. A or leave blank">
+      </div>
+    </div>
+
+    <!-- Program fields (hidden by default until selected) -->
+    <div id="programFields" style="display:none">
+      <div class="mb-2">
+        <label class="form-label">Program Name</label>
+        <input name="program_name_program" class="form-control" placeholder="e.g. M.Sc Computer Science">
+      </div>
+      <div class="mb-2">
+        <label class="form-label">Grade (optional)</label>
+        <input name="marks_program" class="form-control" placeholder="e.g. A / 85%">
+      </div>
+    </div>
+
+    <!-- Achievement fields -->
+    <div id="achievementFields" style="display:none">
+      <div class="mb-2">
+        <label class="form-label">Program / Event Name</label>
+        <input name="program_name_achieve" class="form-control" placeholder="e.g. Paper presentation 2024">
+      </div>
+      <div class="mb-2">
+        <label class="form-label">Grade / Marks (optional)</label>
+        <input name="marks_achieve" class="form-control" placeholder="e.g. First Prize or 1st">
+      </div>
+      <div class="mb-2">
+        <label class="form-label">Role (e.g. Participant / Winner / Organizer)</label>
+        <input name="role_text_achieve" class="form-control" placeholder="e.g. Winner">
+      </div>
+    </div>
+
+    <!-- Other fields (QR-only option) -->
+    <div id="otherFields" style="display:none">
+      <div class="mb-2">
+        <label class="form-label">If certificate has no number - tick to mark QR-only</label>
+        <div class="form-check">
+          <input class="form-check-input" type="checkbox" id="qrOnly" name="qr_only" value="1">
+          <label class="form-check-label" for="qrOnly">QR-only (no certificate number)</label>
+        </div>
+      </div>
+      <div class="mb-2">
+        <label class="form-label">Program / Description</label>
+        <input name="program_name_other" class="form-control" placeholder="e.g. Workshop on AI">
+      </div>
+      <div class="mb-2">
+        <label class="form-label">Role / Note</label>
+        <input name="role_text_other" class="form-control" placeholder="e.g. Participant">
+      </div>
+    </div>
+
+    <!-- Common issued fields -->
+    <div id="issuedBlock">
+      <div class="mb-2">
+        <label class="form-label">Issued Date</label>
+        <input name="issued_date" class="form-control" placeholder="YYYY-MM-DD" value="{{ certificate.issued_date if certificate else '' }}">
+      </div>
+      <div class="mb-2">
+        <label class="form-label">Issued By</label>
+        <input name="issued_by" class="form-control" value="{{ certificate.issued_by if certificate else '' }}">
+      </div>
+      <div class="mb-2">
+        <label class="form-label">Extra (optional)</label>
+        <textarea name="extra" class="form-control">{{ certificate.extra if certificate else '' }}</textarea>
+      </div>
+    </div>
+
+    <div class="text-end">
+      <button class="btn btn-success">Save</button>
+    </div>
+  </form>
+</div>
+
+<script>
+  const roleSelect = document.getElementById('roleSelect');
+  const nssFields = document.getElementById('nssFields');
+  const programFields = document.getElementById('programFields');
+  const achievementFields = document.getElementById('achievementFields');
+  const otherFields = document.getElementById('otherFields');
+  const commonFields = document.getElementById('commonFields');
+
+  function updateFormByRole() {
+    const val = roleSelect.value;
+    // hide all
+    nssFields.style.display = 'none';
+    programFields.style.display = 'none';
+    achievementFields.style.display = 'none';
+    otherFields.style.display = 'none';
+
+    // show according to role
+    if (val === 'nss') {
+      nssFields.style.display = 'block';
+      commonFields.style.display = 'block';
+    } else if (val === 'program') {
+      programFields.style.display = 'block';
+      commonFields.style.display = 'block';
+      // for program role we may want to prefer program_name_program -> map on server
+    } else if (val === 'achievement') {
+      achievementFields.style.display = 'block';
+      commonFields.style.display = 'block';
+    } else if (val === 'other') {
+      otherFields.style.display = 'block';
+      // for other we may want cert_no optional or blank (use QR-only).
+      commonFields.style.display = 'block';
+    }
+  }
+
+  roleSelect.addEventListener('change', updateFormByRole);
+  // initialize
+  updateFormByRole();
+
+  // optional: before submit, normalize fields into names server expects
+  document.getElementById('addCertForm').addEventListener('submit', function(e){
+    // when role is program/achievement/other we copy program-specific fields into 'program_name' and 'marks' etc
+    const role = roleSelect.value;
+    if(role === 'program'){
+      const prog = document.querySelector('input[name="program_name_program"]').value || '';
+      const marks = document.querySelector('input[name="marks_program"]').value || '';
+      // create hidden inputs or set existing names
+      let hiddenProg = document.querySelector('input[name="program_name"]');
+      if(!hiddenProg){
+        hiddenProg = document.createElement('input'); hiddenProg.type='hidden'; hiddenProg.name='program_name';
+        this.appendChild(hiddenProg);
+      }
+      hiddenProg.value = prog;
+
+      let hiddenMarks = document.querySelector('input[name="marks"]');
+      if(!hiddenMarks){
+        hiddenMarks = document.createElement('input'); hiddenMarks.type='hidden'; hiddenMarks.name='marks';
+        this.appendChild(hiddenMarks);
+      }
+      hiddenMarks.value = marks;
+    } else if(role === 'achievement'){
+      const prog = document.querySelector('input[name="program_name_achieve"]').value || '';
+      const marks = document.querySelector('input[name="marks_achieve"]').value || '';
+      const roleText = document.querySelector('input[name="role_text_achieve"]').value || '';
+      // map to program_name, marks and extra_role
+      let hiddenProg = document.querySelector('input[name="program_name"]');
+      if(!hiddenProg){ hiddenProg = document.createElement('input'); hiddenProg.type='hidden'; hiddenProg.name='program_name'; this.appendChild(hiddenProg); }
+      hiddenProg.value = prog;
+      let hiddenMarks = document.querySelector('input[name="marks"]');
+      if(!hiddenMarks){ hiddenMarks = document.createElement('input'); hiddenMarks.type='hidden'; hiddenMarks.name='marks'; this.appendChild(hiddenMarks); }
+      hiddenMarks.value = marks;
+      let hiddenRoleText = document.querySelector('input[name="role_text"]');
+      if(!hiddenRoleText){ hiddenRoleText = document.createElement('input'); hiddenRoleText.type='hidden'; hiddenRoleText.name='role_text'; this.appendChild(hiddenRoleText); }
+      hiddenRoleText.value = roleText;
+    } else if(role === 'other'){
+      const prog = document.querySelector('input[name="program_name_other"]').value || '';
+      const roleText = document.querySelector('input[name="role_text_other"]').value || '';
+      // map to program_name and role_text
+      let hiddenProg = document.querySelector('input[name="program_name"]');
+      if(!hiddenProg){ hiddenProg = document.createElement('input'); hiddenProg.type='hidden'; hiddenProg.name='program_name'; this.appendChild(hiddenProg); }
+      hiddenProg.value = prog;
+      let hiddenRoleText = document.querySelector('input[name="role_text"]');
+      if(!hiddenRoleText){ hiddenRoleText = document.createElement('input'); hiddenRoleText.type='hidden'; hiddenRoleText.name='role_text'; this.appendChild(hiddenRoleText); }
+      hiddenRoleText.value = roleText;
+    }
+    // NSS role uses program_name and marks fields already present
+  });
+</script>
+{% endblock %}
